@@ -27,6 +27,6 @@ for k,x,z in (('ledge',-34.5,-9.5),('terrace',0,-61.4),('cloister',48.6,-26.4),(
 ck(os.path.exists('LICENSE.txt') and 'All rights reserved' in open('LICENSE.txt').read(),'public repo carries the rights notice')
 for f in glob.glob('**/*.bat',recursive=True):
     b=open(f,'rb').read(); ck(b.count(b'\n')==b.count(b'\r\n') and b.count(b'\n')>0,f'CRLF line endings: {f}')
-iss=open('installer/Everdine.iss').read(); ck('README.txt' in iss and '{group}\\Read me' in iss,'installer ships the README with a Start-menu shortcut')
+iss=open('installer/Everdine.iss').read(); ck(not re.search(r'#define (Ver|Int|Str|Len|Copy|Pos|Date|Time)\b',iss),'installer script avoids built-in Inno names'); ck('README.txt' in iss and '{group}\\Read me' in iss,'installer ships the README with a Start-menu shortcut')
 for f in glob.glob('**/*.gd',recursive=True): ck(not re.search(r'^ +\S',open(f).read(),re.M),f'tabs only: {f}')
 print(f'\n{len(bad)} problem(s)'); sys.exit(bool(bad))

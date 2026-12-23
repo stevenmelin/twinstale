@@ -1,10 +1,10 @@
-#ifndef Ver
-#define Ver "0.1.0"
+#ifndef GameVersion
+#define GameVersion "0.2.0"
 #endif
 [Setup]
 AppId={{6E1B7C52-6F0B-4E0C-9C46-3D1F0E9AE4D1}
 AppName=Everdine
-AppVersion={#Ver}
+AppVersion={#GameVersion}
 AppPublisher=Steven Melin
 DefaultDirName={autopf}\Everdine
 DefaultGroupName=Everdine
