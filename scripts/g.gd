@@ -1,14 +1,24 @@
 extends Node
 # Game state. Each twin owns their own upgrades and hearts (fully separate); the world is shared.
 signal changed
-const SAVE := "user://everdine_save.json"
+const SAVE := "user://twinstale_save.json"
 var playing := false
 var twin := "roxine"
 var twins := {}
 var world := {}
 var spot := "camp"
 
-func _ready() -> void: reset()
+func _ready() -> void:
+	reset()
+	_adopt_old_save()
+# The game was first called Everdine; bring that save across once.
+func _adopt_old_save() -> void:
+	if has_save(): return
+	for old in ["user://everdine_save.json", OS.get_user_data_dir().get_base_dir().path_join("Everdine/everdine_save.json")]:
+		if FileAccess.file_exists(old):
+			var f := FileAccess.open(SAVE, FileAccess.WRITE)
+			if f == null: push_error("Could not bring the old save across: " + error_string(FileAccess.get_open_error())); return
+			f.store_string(FileAccess.get_file_as_string(old)); return
 func reset() -> void:
 	twins = {"roxine": {"max": 4, "up": {}}, "maxine": {"max": 4, "up": {}}}
 	world = {}

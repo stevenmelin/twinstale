@@ -1,4 +1,4 @@
-EVERDINE - Ancient Ruins demo
+TWINS TALE - Ancient Ruins demo
 
 An original game. Roxine, Maxine and Trixsey are characters by the Melin family.
 
@@ -14,8 +14,8 @@ Lock on           LB                Q
 Pause             Menu              Esc
 
 STEAM DECK OR STEAM ON PC
-1. Copy Everdine.exe to the device (the "portable" download).
-2. In Steam choose Games, then Add a Non-Steam Game, and pick Everdine.exe.
+1. Copy TwinsTale.exe to the device (the "portable" download).
+2. In Steam choose Games, then Add a Non-Steam Game, and pick TwinsTale.exe.
 3. On Steam Deck: open the game's Properties, Compatibility, tick "Force the use
    of a specific Steam Play compatibility tool" and choose the newest Proton.
 

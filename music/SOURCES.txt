@@ -1,4 +1,4 @@
-Everdine audio sources. All by Steven Melin (owned).
+Twins Tale audio sources. All by Steven Melin (owned).
 
 MUSIC (files unchanged)
 ruins.ogg <- LOOP_Ancestral Grounds (live).ogg

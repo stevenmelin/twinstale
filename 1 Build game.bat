@@ -6,11 +6,11 @@ if not exist build\windows mkdir build\windows
 echo [2/3] Importing art and sound...
 godot.exe --headless --import
 if errorlevel 1 goto failed
-echo [3/3] Building Everdine.exe...
-godot.exe --headless --export-release Windows build/windows/Everdine.exe
+echo [3/3] Building TwinsTale.exe...
+godot.exe --headless --export-release Windows build/windows/TwinsTale.exe
 if errorlevel 1 goto failed
-if not exist build\windows\Everdine.exe goto failed
-echo Done: build\windows\Everdine.exe
+if not exist build\windows\TwinsTale.exe goto failed
+echo Done: build\windows\TwinsTale.exe
 pause
 exit /b 0
 :nogodot

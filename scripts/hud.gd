@@ -99,7 +99,7 @@ func _draw() -> void:
 	if fade > 0: draw_rect(Rect2(Vector2.ZERO, size), Color(.05, .09, .16, fade))
 	var L := maxf(ins.x * size.x, 22)
 	if mode in ["title", "end"]:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(.05, .12, .22, .22 if mode == "title" else .55)); _txt(title, Vector2(size.x / 2, size.y * .30), "Everdine" if mode == "title" else "To be continued", 104 if mode == "title" else 74, CREAM, 16)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(.05, .12, .22, .22 if mode == "title" else .55)); _txt(title, Vector2(size.x / 2, size.y * .30), "Twins Tale" if mode == "title" else "To be continued", 104 if mode == "title" else 74, CREAM, 16)
 		_txt(body_f, Vector2(size.x / 2, size.y * .39), "Ancient Ruins demo" if mode == "title" else "The door is open. So are the Rifts.", 28, GOLDC, 9)
 		if size.y > size.x: _txt(body_f, Vector2(size.x / 2, size.y * .47), "Turn your phone sideways to play", 40, CREAM, 10)
 		return

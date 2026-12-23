@@ -1,4 +1,4 @@
-name: Build Everdine
+name: Build Twins Tale
 on:
   push: { branches: [main] }
   workflow_dispatch:
@@ -36,11 +36,11 @@ jobs:
           set -euo pipefail
           mkdir -p build/web build/windows
           godot --headless --export-release Web build/web/index.html
-          godot --headless --export-release Windows build/windows/Everdine.exe
-          test -s build/web/index.wasm; test -s build/windows/Everdine.exe
+          godot --headless --export-release Windows build/windows/TwinsTale.exe
+          test -s build/web/index.wasm; test -s build/windows/TwinsTale.exe
           python3 tools/pack_web.py build/web
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: build/windows/Everdine.exe, retention-days: 1 }
+        with: { name: windows, path: build/windows/TwinsTale.exe, retention-days: 1 }
       - uses: peaceiris/actions-gh-pages@v4
         with: { github_token: "${{ secrets.GITHUB_TOKEN }}", publish_dir: build/web, publish_branch: gh-pages, force_orphan: true }
   installer:
@@ -54,16 +54,16 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DGameVersion=0.2.${{ github.run_number }}" installer\Everdine.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DGameVersion=0.2.${{ github.run_number }}" installer\TwinsTale.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install it and start the game on Windows
         shell: pwsh
         run: |
-          $d = "$env:RUNNER_TEMP\everdine"
-          $p = Start-Process build\installer\Everdine-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/DIR=$d" -Wait -PassThru
+          $d = "$env:RUNNER_TEMP\twinstale"
+          $p = Start-Process build\installer\TwinsTale-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/DIR=$d" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
-          foreach ($f in "Everdine.exe","README.txt") { if (-not (Test-Path "$d\$f")) { throw "$f was not installed" } }
-          $p = Start-Process "$d\Everdine.exe" -ArgumentList "--headless","--quit-after","600","--log-file","$d\run.log" -PassThru
+          foreach ($f in "TwinsTale.exe","README.txt") { if (-not (Test-Path "$d\$f")) { throw "$f was not installed" } }
+          $p = Start-Process "$d\TwinsTale.exe" -ArgumentList "--headless","--quit-after","600","--log-file","$d\run.log" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "game did not finish its test run" }
           Get-Content "$d\run.log"
           if ($p.ExitCode -ne 0) { throw "game exit code $($p.ExitCode)" }
@@ -71,4 +71,4 @@ jobs:
       - name: Post release
         shell: pwsh
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v0.2.${{ github.run_number }}" build/installer/Everdine-Setup.exe build/windows/Everdine.exe --target "${{ github.sha }}" --title "Everdine 0.2.${{ github.run_number }}" --notes "Everdine-Setup.exe installs the game. Everdine.exe is portable, for Steam Deck."
+        run: gh release create "v0.2.${{ github.run_number }}" build/installer/TwinsTale-Setup.exe build/windows/TwinsTale.exe --target "${{ github.sha }}" --title "Twins Tale 0.2.${{ github.run_number }}" --notes "TwinsTale-Setup.exe installs the game. TwinsTale.exe is portable, for Steam Deck."

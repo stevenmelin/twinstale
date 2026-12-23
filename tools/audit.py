@@ -25,8 +25,9 @@ ck('fling' in S['scripts/hero.gd'],'hook keeps momentum in the air'); ck('func(y
 ar={k:(float(x),float(z),float(r)-1.5) for k,x,z,r in re.findall(r'"(\w+)": \["[^"]+", Vector3\((-?[\d.]+), -?[\d.]+, (-?[\d.]+)\), ([\d.]+)\]',S['scripts/level.gd'])}
 for k,x,z in (('ledge',-34.5,-9.5),('terrace',0,-61.4),('cloister',48.6,-26.4),('islet',59.6,-26.4)): ck(k in ar and ((ar[k][0]-x)**2+(ar[k][1]-z)**2)**.5<ar[k][2],f'area {k} covers its hook landing')
 ck(os.path.exists('LICENSE.txt') and 'All rights reserved' in open('LICENSE.txt').read(),'public repo carries the rights notice')
+for f in ('project.godot','web/shell.html','scripts/hud.gd','export_presets.cfg','installer/README.txt','README.md'): ck('Everdine' not in open(f).read() and 'EVERDINE' not in open(f).read(),f'uses the current game name: {f}')
 for f in glob.glob('**/*.bat',recursive=True):
     b=open(f,'rb').read(); ck(b.count(b'\n')==b.count(b'\r\n') and b.count(b'\n')>0,f'CRLF line endings: {f}')
-iss=open('installer/Everdine.iss').read(); ck(not re.search(r'#define (Ver|Int|Str|Len|Copy|Pos|Date|Time)\b',iss),'installer script avoids built-in Inno names'); ck('README.txt' in iss and '{group}\\Read me' in iss,'installer ships the README with a Start-menu shortcut')
+iss=open('installer/TwinsTale.iss').read(); ck(not re.search(r'#define (Ver|Int|Str|Len|Copy|Pos|Date|Time)\b',iss),'installer script avoids built-in Inno names'); ck('README.txt' in iss and '{group}\\Read me' in iss,'installer ships the README with a Start-menu shortcut')
 for f in glob.glob('**/*.gd',recursive=True): ck(not re.search(r'^ +\S',open(f).read(),re.M),f'tabs only: {f}')
 print(f'\n{len(bad)} problem(s)'); sys.exit(bool(bad))

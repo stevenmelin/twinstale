@@ -4,11 +4,11 @@ set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%LocalAppData%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" goto noinno
-if not exist build\windows\Everdine.exe goto nogame
+if not exist build\windows\TwinsTale.exe goto nogame
 echo Building the installer...
-"%ISCC%" installer\Everdine.iss
+"%ISCC%" installer\TwinsTale.iss
 if errorlevel 1 goto failed
-echo Done: build\installer\Everdine-Setup.exe
+echo Done: build\installer\TwinsTale-Setup.exe
 pause
 exit /b 0
 :noinno
