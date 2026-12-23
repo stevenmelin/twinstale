@@ -1,0 +1,11 @@
+START HERE (Windows)
+
+EASIEST: you do not need anything in this folder. Open the game's page on GitHub,
+click Releases, and download Everdine-Setup.exe.
+
+TO BUILD IT YOURSELF
+1. Install Godot 4.7.2 and its export templates (Editor menu, Manage Export Templates).
+2. Put godot.exe in this folder, next to START HERE.txt.
+3. Double-click "1 Build game.bat". It makes build\windows\Everdine.exe.
+4. To make the installer, install Inno Setup 6, then double-click
+   "2 Build installer.bat". It uses the game you already built.

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Static audit. No dependencies. Every class of bug found so far has a check here."""
+import glob, os, re, sys
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); os.chdir(R); bad=[]
+def ck(ok,msg): print(('  ok    ' if ok else '  FAIL  ')+msg); ok or bad.append(msg)
+S={f:open(f,encoding='utf-8').read() for f in glob.glob('scripts/*.gd')+glob.glob('tests/*.gd')}; A='\n'.join(S.values())
+for p in sorted(set(re.findall(r'res://([\w/.-]+\.\w+)',A+open('project.godot').read()+open('main.tscn').read()))): ck(os.path.exists(p),f'file exists: {p}')
+for n in ('roxine','trixsey','hat'): ck(os.path.exists(f'art/face_{n}.png'),f'face texture: {n}')
+snd=set(re.findall(r'"(\w+)"',re.search(r'for n in \[(.*?)\]',S['scripts/fx.gd']).group(1)))
+for n in sorted(snd): ck(os.path.exists(f'sfx/{n}.wav'),f'sound file: {n}')
+for n in sorted(set(re.findall(r'Fx\.play\("(\w+)"',A))): ck(n in snd,f'sound registered: {n}')
+tr=set(re.findall(r'"(\w+)": -\d',re.search(r'MUSIC := \{(.*?)\}',S['scripts/fx.gd']).group(1)))
+for n in sorted(tr): ck(os.path.exists(f'music/{n}.ogg'),f'music file: {n}')
+for n in sorted(set(re.findall(r'Fx\.music\("(\w+)"',A))|{'ruins','bells','camp'}): ck(n in tr,f'music registered: {n}')
+acts=set(re.findall(r'"(\w+)"',re.search(r'ACTIONS := \[(.*?)\]',S['scripts/pad.gd']).group(1)))
+for n in sorted(set(re.findall(r'Pad\.(?:hit|press)\("(\w+)"',A))): ck(n in acts,f'input action defined: {n}')
+for n in ('attack','jump','dodge','hook','interact','pause'): ck(f'"{n}": [Vector2' in S['scripts/hud.gd'],f'touch button exists: {n}')
+sh=open('web/shell.html').read()
+for k in ('$GODOT_CONFIG','$GODOT_URL','$GODOT_THREADS_ENABLED','window.WASM_PARTS = 0; /*PARTS*/','game.js','viewport-fit=cover'): ck(k in sh,f'web page has {k}')
+ck('variant/thread_support=false' in open('export_presets.cfg').read(),'web build is single-threaded (needed on iPhone and simple hosting)')
+menu=set(re.findall(r'^\t\t"(\w+)":',S['scripts/main.gd'],re.M)); used=set(re.findall(r'\["[^\]]*?", "(\w+)"\]',S['scripts/main.gd']))
+for n in sorted(used): ck(n in menu,f'menu item does something: {n}')
+ck('fling' in S['scripts/hero.gd'],'hook keeps momentum in the air'); ck('func(y0' not in S['scripts/rig.gd'],'mesh helpers take the mesh as an argument (closures capture old values)')
+# areas must reach the landing spots of hook jumps, and Rifts must stay clear of main paths
+ar={k:(float(x),float(z),float(r)-1.5) for k,x,z,r in re.findall(r'"(\w+)": \["[^"]+", Vector3\((-?[\d.]+), -?[\d.]+, (-?[\d.]+)\), ([\d.]+)\]',S['scripts/level.gd'])}
+for k,x,z in (('ledge',-34.5,-9.5),('terrace',0,-61.4),('cloister',48.6,-26.4),('islet',59.6,-26.4)): ck(k in ar and ((ar[k][0]-x)**2+(ar[k][1]-z)**2)**.5<ar[k][2],f'area {k} covers its hook landing')
+ck(os.path.exists('LICENSE.txt') and 'All rights reserved' in open('LICENSE.txt').read(),'public repo carries the rights notice')
+for f in glob.glob('**/*.bat',recursive=True):
+    b=open(f,'rb').read(); ck(b.count(b'\n')==b.count(b'\r\n') and b.count(b'\n')>0,f'CRLF line endings: {f}')
+iss=open('installer/Everdine.iss').read(); ck('README.txt' in iss and '{group}\\Read me' in iss,'installer ships the README with a Start-menu shortcut')
+for f in glob.glob('**/*.gd',recursive=True): ck(not re.search(r'^ +\S',open(f).read(),re.M),f'tabs only: {f}')
+print(f'\n{len(bad)} problem(s)'); sys.exit(bool(bad))

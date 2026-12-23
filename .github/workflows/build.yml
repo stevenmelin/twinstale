@@ -1,0 +1,62 @@
+name: Build Everdine
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: build, cancel-in-progress: true }
+env: { GODOT: "4.7.2" }
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static audit
+        run: python3 tools/audit.py
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          b="https://github.com/godotengine/godot/releases/download/${GODOT}-stable"
+          curl -sSLf -o g.zip "$b/Godot_v${GODOT}-stable_linux.x86_64.zip"; unzip -q g.zip; sudo mv "Godot_v${GODOT}-stable_linux.x86_64" /usr/local/bin/godot
+          curl -sSLf -o t.tpz "$b/Godot_v${GODOT}-stable_export_templates.tpz"; t="$HOME/.local/share/godot/export_templates/${GODOT}.stable"; mkdir -p "$t"
+          unzip -qoj t.tpz 'templates/web_nothreads*' 'templates/windows*x86_64*' 'templates/version.txt' -d "$t"; rm g.zip t.tpz
+      - name: Import
+        run: |
+          godot --headless --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|SHADER ERROR" import.log; then exit 1; fi
+      - name: Automated player finishes the demo (up to 3 tries, it fights live enemies)
+        run: |
+          for i in 1 2 3; do
+            timeout 400 godot --headless --fixed-fps 60 -- --bot 2>&1 | tee bot.log || true
+            if grep -q "SCRIPT ERROR" bot.log; then exit 1; fi
+            if grep -q "BOT PASS" bot.log; then exit 0; fi
+          done
+          echo "::error::The demo could not be finished"; exit 1
+      - name: Export
+        run: |
+          set -euo pipefail
+          mkdir -p build/web build/windows
+          godot --headless --export-release Web build/web/index.html
+          godot --headless --export-release Windows build/windows/Everdine.exe
+          test -s build/web/index.wasm; test -s build/windows/Everdine.exe
+          python3 tools/pack_web.py build/web
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: build/windows/Everdine.exe, retention-days: 1 }
+      - uses: peaceiris/actions-gh-pages@v4
+        with: { github_token: "${{ secrets.GITHUB_TOKEN }}", publish_dir: build/web, publish_branch: gh-pages, force_orphan: true }
+  installer:
+    needs: game
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: build/windows }
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVer=0.1.${{ github.run_number }}" installer\Everdine.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Post release
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "v0.1.${{ github.run_number }}" build/installer/Everdine-Setup.exe build/windows/Everdine.exe --target "${{ github.sha }}" --title "Everdine 0.1.${{ github.run_number }}" --notes "Everdine-Setup.exe installs the game. Everdine.exe is portable, for Steam Deck."

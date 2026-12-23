@@ -1,0 +1,37 @@
+extends Node
+# Game state. Each twin owns their own upgrades and hearts (fully separate); the world is shared.
+signal changed
+const SAVE := "user://everdine_save.json"
+var playing := false
+var twin := "roxine"
+var twins := {}
+var world := {}
+var spot := "camp"
+
+func _ready() -> void: reset()
+func reset() -> void:
+	twins = {"roxine": {"max": 4, "up": {}}, "maxine": {"max": 4, "up": {}}}
+	world = {}
+	spot = "camp"
+func me() -> Dictionary: return twins[twin]
+func has(up: String) -> bool: return me().up.get(up, false)
+func give(up: String) -> void: me().up[up] = true; save(); changed.emit()
+func flag(f: String) -> bool: return world.get(f, false)
+func set_flag(f: String, v := true) -> void: world[f] = v; save(); changed.emit()
+func has_save() -> bool: return FileAccess.file_exists(SAVE)
+
+func save() -> void:
+	if Main.testing: return
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	if f == null:
+		push_error("Could not write save file: " + error_string(FileAccess.get_open_error())); return
+	f.store_string(JSON.stringify({"twins": twins, "world": world, "spot": spot, "twin": twin}))
+
+func load_save() -> bool:
+	if not has_save(): return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if not (d is Dictionary and d.has("twins") and d.has("world")):
+		push_error("Save file is damaged; starting a new game"); return false
+	twins = d.twins; world = d.world; spot = d.spot; twin = d.twin
+	for t in twins: twins[t].max = int(twins[t].max)
+	return true

@@ -1,0 +1,30 @@
+Everdine audio sources. All by Steven Melin (owned).
+
+MUSIC (files unchanged)
+ruins.ogg <- LOOP_Ancestral Grounds (live).ogg
+camp.ogg <- LOOP_Quest for Magic (live).ogg
+trixsey.ogg <- Troublemakers (live).ogg
+bells.ogg <- LOOP_Derelict Shrine.ogg
+battle.ogg <- LOOP_Moonlight Battle.ogg
+victory.ogg <- Battle Victory Stinger.ogg
+
+SOUND EFFECTS (mono, tail silence trimmed, peak levelled)
+whip.wav <- Whip - 001.wav
+hit.wav <- Damage Punch - 003.wav
+shatter.wav <- Break Glass - 002.wav
+hurt.wav <- Damage Punch - 002.wav
+jump.wav <- Movement Jump - 015.wav
+step.wav <- Movement Landing - 002.wav
+roll.wav <- Movement Dash - 006.wav
+hook.wav <- Movement Dash Long Distance - 004.wav
+crumble.wav <- Crumble - 014.wav
+key.wav <- Pickup Gem - 002.wav
+upgrade.wav <- Spell Heal - 003.wav
+heart.wav <- Pickup Health - 004.wav
+ui.wav <- GUI Select - 012.wav
+taunt.wav <- Dialogue - 025.wav
+poof.wav <- Spell Teleport - 002.wav
+rumble.wav <- Environment Rumble - 001.wav
+stone.wav <- Crumble - 008.wav
+
+bell0-2, wrong and wind are synthesised by tools/make_assets.py (the bells are tuned to the puzzle).

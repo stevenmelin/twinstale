@@ -1,0 +1,11 @@
+Copyright (c) 2026 Steven Melin. All rights reserved.
+
+This repository is public so the game can be played and its progress followed.
+That does not grant permission to reuse it. The music and sound effects are
+commercial works by Steven Melin: they may not be extracted, reused, resold,
+redistributed or used in other projects without a licence from him. The same
+goes for the characters, art and code.
+
+Third-party parts keep their own licences:
+- Fonts Marcellus and Nunito: SIL Open Font License (art/OFL-*.txt)
+- Godot Engine: MIT licence (godotengine.org/license)
