@@ -62,6 +62,7 @@ func fight(radius: float) -> void:
 			if h().global_position.distance_to(mark) < .4 and bd > 3.4: Pad.stick = Pad.stick.rotated(1.5); await w(.6)
 			mark = h().global_position; mt = clock
 		if h().hp <= 2 and G.me().tonics > 0: Pad.press("tonic")
+		if not is_instance_valid(e): continue   # it fell while we were sidestepping
 		if e is Riftling and e.st in ["wind", "slide", "burst"] and bd < 3.2 and h().st == "move": Pad.stick = -Vector2((e.global_position - h().global_position).dot(main.cam.right()), (e.global_position - h().global_position).dot(main.cam.fwd())).normalized(); Pad.press("dodge")
 		elif bd > 3.4: steer(e.global_position)
 		else: Pad.stick = Vector2.ZERO; Pad.press("attack")
