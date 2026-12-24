@@ -23,6 +23,10 @@ var recent: Array[String] = []   # Trixsey reads this
 var frozen := false
 var step_t := 0.0
 var air_v := 0.0
+var piv := Vector3.ZERO
+var rope := 0.0
+var arc := 0.0
+var mowed := false
 var fling := 0.0   # keeps hook momentum in the air
 
 func _ready() -> void:
@@ -59,7 +63,9 @@ func _physics_process(d: float) -> void:
 			hv = hv.move_toward(dir * 1.6, d * 40.)
 			var full := combo == 2; var k := t / (.46 if full else .36)
 			if Pad.hit("attack") and k > .25: again = true
-			if k > .22 and k < .75: _whip_hits(full)
+			if k > .22 and k < .75:
+				_whip_hits(full)
+				if not mowed and k > .34: mowed = true; get_parent().level.mow(global_position, yaw, REACH, full)
 			if Pad.hit("dodge") and k > .45: _roll(dir); 
 			elif k >= 1.:
 				whip.hide_rope()
@@ -75,10 +81,17 @@ func _physics_process(d: float) -> void:
 				var v := to.normalized() * 19.; hv = Vector3(v.x, 0, v.z); velocity.y = v.y
 				if to.length() < 1.3 or t > 1.6:
 					var f := roll_dir; hv = f * 9.; velocity.y = 8.; fling = 1.2; go("move"); whip.hide_rope(); note("jump")
+		"swing":   # hang from a branch and arc across
+			const T := 1.08; var k := (t - .14) / T
+			if k < 0.: hv = Vector3.ZERO; velocity.y = 0.
+			else:
+				k = minf(k, 1.); var th := -arc * cos(PI * k); var L := rope * (1. - .24 * sin(PI * k)); var to := piv + roll_dir * sin(th) * L + Vector3.DOWN * (cos(th) * L + 1.5); var v := (to - global_position) / d; v = v.limit_length(24.); hv = Vector3(v.x, 0, v.z); velocity.y = v.y
+				if k >= .93 or (k > .5 and Pad.hit("jump")) or (k > .3 and is_on_wall()): hv = roll_dir * 8.8; velocity.y = 7.; fling = 1.1; whip.hide_rope(); go("move"); note("jump"); Fx.play("jump")
 		"hurt":
 			hv = hv.move_toward(Vector3.ZERO, d * 14.)
 			if t > .38: go("move")
 		"cheer", "stone": hv = hv.move_toward(Vector3.ZERO, d * 60.)
+	if st in ["move", "attack"] and is_on_floor(): hv += get_parent().level.events.pull(global_position) * d * 12.
 	velocity.x = hv.x; velocity.z = hv.z
 	air_v = velocity.y
 	var was := is_on_floor()
@@ -90,6 +103,7 @@ func _physics_process(d: float) -> void:
 	_draw(d)
 
 func _solid_around() -> bool:
+	if get_parent().level.events.st != "calm" and get_parent().level.events.pud.global_position.distance_to(global_position) < 5.: return false
 	var sp := get_world_3d().direct_space_state
 	for a in 4:
 		var o := global_position + Vector3(cos(a * PI / 2), .4, sin(a * PI / 2)) * Vector3(1.1, 1, 1.1)
@@ -107,10 +121,14 @@ func _actions(dir: Vector3, cam: Cam) -> void:
 		if n: n.use(self); return
 	if Pad.hit("attack"): combo = 0; _swing(cam)
 	elif Pad.hit("dodge") and is_on_floor(): _roll(dir)
+	elif Pad.hit("tonic"):
+		if G.me().tonics > 0 and hp < G.me().max: G.me().tonics -= 1; heal(3); Fx.play("upgrade"); Fx.burst(global_position + Vector3.UP, Color("8ff0b0"), 14, 4.)
+		else: Fx.play("ui", .6)
 	elif Pad.hit("hook"):
-		if not G.has("hookcord"): Fx.play("ui", .6); return
 		var r := hook_target(cam)
-		if r:
+		if r and r.is_in_group("swing"):
+			var o := (r.global_position - global_position) * Vector3(1, 0, 1); piv = r.global_position; ring = r; roll_dir = o.normalized(); yaw = atan2(o.x, o.z); var up := piv.y - global_position.y - 1.5; rope = Vector2(o.length(), up).length(); arc = clampf(atan2(o.length(), up), .55, 1.15); go("swing"); Fx.play("hook")
+		elif r:
 			ring = r; roll_dir = (r.global_position - global_position) * Vector3(1, 0, 1); roll_dir = roll_dir.normalized(); yaw = atan2(roll_dir.x, roll_dir.z); go("hook"); Fx.play("hook")
 		else: Fx.play("ui", .6)
 
@@ -123,10 +141,10 @@ func nearest_prop() -> Prop:
 	return best
 func hook_target(cam: Cam) -> Node3D:
 	var best: Node3D = null; var bs := -1.
-	for r: Node3D in get_tree().get_nodes_in_group("ring"):
+	for r: Node3D in get_tree().get_nodes_in_group("swing") + (get_tree().get_nodes_in_group("ring") if G.has("hookcord") else []):
 		if not r.is_visible_in_tree(): continue
 		var o := r.global_position - global_position - Vector3.UP
-		if o.length() > 14.5 or o.length() < 2.: continue
+		if o.length() > (9.6 if r.is_in_group("swing") else 14.5) or o.length() < 2. or (r.is_in_group("swing") and Vector2(o.x, o.z).length() < 2.2): continue
 		var s := (o * Vector3(1, 0, 1)).normalized().dot(cam.fwd()) - o.length() * .02
 		if s > .2 and s > bs: bs = s; best = r
 	return best
@@ -140,7 +158,7 @@ func _foe(cam: Cam) -> Node3D:
 		if e.on_strike.is_valid() and e.enabled and e.global_position.distance_to(global_position) < minf(bd, 4.6): bd = e.global_position.distance_to(global_position); best = e
 	return best
 func _swing(cam: Cam) -> void:
-	go("attack"); again = false; hits = []; Fx.play("whip", [1., 1.1, .82][combo]); note("spin" if combo == 2 else "whip")
+	go("attack"); again = false; hits = []; mowed = false; Fx.play("whip", [1., 1.1, .82][combo]); note("spin" if combo == 2 else "whip")
 	var m := Pad.move(); var e := _foe(cam)
 	if e: var o := e.global_position - global_position; yaw = atan2(o.x, o.z); 
 	elif m.length() > .3: var q := cam.right() * m.x + cam.fwd() * m.y; yaw = atan2(q.x, q.z)
@@ -161,7 +179,7 @@ func _whip_hits(full: bool) -> void:
 		else: e.hurt(2 if full else 1, o.normalized())
 
 func damage(n: int, from: Vector3) -> bool:
-	if inv > 0 or st in ["stone", "hook", "cheer"] or frozen: return false
+	if inv > 0 or st in ["stone", "hook", "swing", "cheer"] or frozen: return false
 	hp -= n; inv = 1.1; whip.hide_rope(); Fx.play("hurt"); Fx.shake = .5; Fx.stop(.07); G.changed.emit()
 	var o := (global_position - from) * Vector3(1, 0, 1); velocity = o.normalized() * 7.5 + Vector3.UP * 4.; go("hurt")
 	if hp <= 0: turn_stone()
@@ -178,6 +196,7 @@ func _draw(d: float) -> void:
 			if not is_on_floor() and coyote <= 0: a = "air"; sp = velocity.y
 		"attack": a = ["swingA", "swingB", "spin"][combo]; k = t / (.46 if combo == 2 else .36); whip.swing(hand(), yaw, k, REACH, -1. if combo == 1 else 1., combo == 2)
 		"roll": k = t / .42
+		"swing": whip.line(hand(), piv, maxf(0, .4 - t * 3.)); a = "hook"
 		"hook": whip.line(hand(), ring.global_position, maxf(0, .5 - t * 2.))
 		"stone": rig.set_stone(minf(1, t * 1.6)); a = ""
 	if a == "": return

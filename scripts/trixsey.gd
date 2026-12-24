@@ -29,6 +29,13 @@ func _ready() -> void:
 	var s := CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = .36; c.height = 1.6; s.shape = c; s.position.y = .8; add_child(s)
 	rig = Rig.make("trixsey"); add_child(rig); whip.trail = Color("ffd6ee"); add_child(whip)
 func go(s: String, d := 1.) -> void: st = s; t = 0.; dur = d; hits = false
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_PREDELETE and is_instance_valid(rig):   # hand the model back for reuse
+		if rig.get_parent() == self: remove_child(rig)
+		rig.set_flash(0.); rig.j.hat.visible = true
+		if not Rig.spare.has("trixsey"): Rig.spare["trixsey"] = []
+		if Rig.spare["trixsey"].size() < 4: Rig.spare["trixsey"].append(rig)
+		else: rig.free()
 func start() -> void: go("taunt", 1.5); Fx.play("taunt"); says.emit(lines[3])
 func hero() -> Hero: return get_tree().get_first_node_in_group("hero")
 

@@ -8,9 +8,11 @@ Look              Right stick       Mouse
 Whip              X                 Left click or J
 Jump              A                 Space
 Dodge             B                 Shift or K
-Hookcord          RB                E or L   (once found)
+Whip swing        RB                E or L   (at branches; gold rings once
+                                             you find the Hookcord)
 Use / open        Y                 F
 Lock on           LB                Q
+Drink a tonic     D-pad up          R
 Pause             Menu              Esc
 
 STEAM DECK OR STEAM ON PC

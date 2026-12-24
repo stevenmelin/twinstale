@@ -20,7 +20,8 @@ func _ready() -> void:
 	add_to_group("foe"); collision_layer = 4; collision_mask = 1 | 4
 	var s := CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = .42; c.height = 1.; s.shape = c; s.position.y = .5; add_child(s)
 	home = global_position; clock = randf() * 5.; body = Node3D.new(); add_child(body); yaw = randf() * TAU
-	var g := Geo.new(randi()); var rockc := Geo.hexc("5a5f7d"); var lime := Geo.hexc("c6f04a", true); var ink := Geo.hexc("1c1d33")
+	if _proto.has(kind): _dress(); return
+	var g := Geo.new(7); var rockc := Geo.hexc("5a5f7d"); var lime := Geo.hexc("b45cff", true); var ink := Geo.hexc("1c1d33")
 	if kind == "chipper":
 		g.rock(Vector3(0, .58, 0), Vector3(.44, .40, .42), rockc); g.rock(Vector3(0, .80, -.12), Vector3(.30, .22, .28), Geo.hexc("767ba0"))
 		for i in 5: var a := -1. + i * .5; g.lathe(Transform3D(Basis(Vector3.FORWARD, -a * .55) * Basis(Vector3.RIGHT, -.35), Vector3(a * .22, .84, -.10)), [Vector2(.075, 0), Vector2(.085, .12), Vector2(.0, .42 - absf(a) * .14)], 5, lime)
@@ -36,13 +37,23 @@ func _ready() -> void:
 		if kind == "chipper": g.tube([Vector3.ZERO, Vector3(.05 * q, -.18, .02), Vector3(.05 * q, -.32, .08)], [.10, .08, .11], 6, rockc)
 		else: g.tube([Vector3.ZERO, Vector3(.28 * q, .12, 0), Vector3(.40 * q, -.43, 0)], [.05, .055, .02], 6, Geo.hexc("5a5f7d"))
 		g.commit(l, mat, .009)
+	_keep()
 
+static var _proto := {}
+func _dress() -> void:   # reuse the finished model, own material for hit flashes
+	for m: MeshInstance3D in _proto[kind][0]: var c := m.duplicate(); c.material_override = mat; body.add_child(c); Geo.far(c, 40.)
+	for q in _proto[kind][1]: var l := Node3D.new(); l.position = q[0]; add_child(l); legs.append(l); var c: MeshInstance3D = q[1].duplicate(); c.material_override = mat; l.add_child(c); Geo.far(c, 34.)
+func _keep() -> void:
+	var b := []; var l := []
+	for m in body.get_children(): b.append(m.duplicate())
+	for q in legs: l.append([q.position, q.get_child(0).duplicate()])
+	_proto[kind] = [b, l]
 func hurt(n: int, dir: Vector3) -> void:
-	hp -= n; Fx.play("hit"); Fx.stop(.05); Fx.shake = .2; mat.set_shader_parameter("flash", .9); Fx.burst(global_position + Vector3.UP * .7, Color("d8ff6a"), 8, 5, true)
+	hp -= n; Fx.play("hit"); Fx.stop(.05); Fx.shake = .2; mat.set_shader_parameter("flash", .9); Fx.burst(global_position + Vector3.UP * .7, Color("c98bff"), 8, 5, true)
 	velocity = dir * 7. + Vector3.UP * 3.; st = "hurt"; t = 0.
 	if hp <= 0:
-		Fx.play("shatter", 1., -4); Fx.play("crumble"); Fx.burst(global_position + Vector3.UP * .6, Color("767ba0"), 16, 6, true, 1.6); Fx.burst(global_position + Vector3.UP * .6, Color("d8ff6a"), 10, 3)
-		if randf() < .5 or Main.testing: Level.drop_heart(get_parent(), global_position)
+		Fx.play("shatter", 1., -4); Fx.play("crumble"); Fx.burst(global_position + Vector3.UP * .6, Color("767ba0"), 16, 6, true, 1.6); Fx.burst(global_position + Vector3.UP * .6, Color("c98bff"), 10, 3)
+		Loot.spill(get_parent().get_parent(), global_position, 4, .7)
 		beaten.emit(); queue_free()
 
 func _physics_process(d: float) -> void:

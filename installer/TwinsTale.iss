@@ -1,5 +1,5 @@
 #ifndef GameVersion
-#define GameVersion "0.2.0"
+#define GameVersion "0.3.0"
 #endif
 [Setup]
 AppId={{6E1B7C52-6F0B-4E0C-9C46-3D1F0E9AE4D1}

@@ -19,14 +19,16 @@ jobs:
           curl -sSLf -o g.zip "$b/Godot_v${GODOT}-stable_linux.x86_64.zip"; unzip -q g.zip; sudo mv "Godot_v${GODOT}-stable_linux.x86_64" /usr/local/bin/godot
           curl -sSLf -o t.tpz "$b/Godot_v${GODOT}-stable_export_templates.tpz"; t="$HOME/.local/share/godot/export_templates/${GODOT}.stable"; mkdir -p "$t"
           unzip -qoj t.tpz 'templates/web_nothreads*' 'templates/windows*x86_64*' 'templates/version.txt' -d "$t"; rm g.zip t.tpz
+      - name: Install audio converter
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
       - name: Import
         run: |
           godot --headless --import 2>&1 | tee import.log
           if grep -E "SCRIPT ERROR|SHADER ERROR" import.log; then exit 1; fi
-      - name: Automated player finishes the demo (up to 3 tries, it fights live enemies)
+      - name: Automated player finishes the demo (up to 5 tries, it fights live enemies)
         run: |
-          for i in 1 2 3; do
-            timeout 400 godot --headless --fixed-fps 60 -- --bot 2>&1 | tee bot.log || true
+          for i in 1 2 3 4 5; do
+            timeout 260 godot --headless --fixed-fps 60 -- --bot 2>&1 | tee bot.log || true
             if grep -q "SCRIPT ERROR" bot.log; then exit 1; fi
             if grep -q "BOT PASS" bot.log; then exit 0; fi
           done
@@ -54,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DGameVersion=0.2.${{ github.run_number }}" installer\TwinsTale.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DGameVersion=0.3.${{ github.run_number }}" installer\TwinsTale.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install it and start the game on Windows
         shell: pwsh
@@ -71,4 +73,4 @@ jobs:
       - name: Post release
         shell: pwsh
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v0.2.${{ github.run_number }}" build/installer/TwinsTale-Setup.exe build/windows/TwinsTale.exe --target "${{ github.sha }}" --title "Twins Tale 0.2.${{ github.run_number }}" --notes "TwinsTale-Setup.exe installs the game. TwinsTale.exe is portable, for Steam Deck."
+        run: gh release create "v0.3.${{ github.run_number }}" build/installer/TwinsTale-Setup.exe build/windows/TwinsTale.exe --target "${{ github.sha }}" --title "Twins Tale 0.3.${{ github.run_number }}" --notes "TwinsTale-Setup.exe installs the game. TwinsTale.exe is portable, for Steam Deck."

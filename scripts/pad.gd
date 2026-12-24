@@ -1,6 +1,6 @@
 extends Node
 # One input layer for controller, keyboard/mouse, touch overlay and the automated test.
-const ACTIONS := ["jump", "attack", "dodge", "hook", "interact", "lock", "pause"]
+const ACTIONS := ["jump", "attack", "dodge", "hook", "interact", "lock", "pause", "tonic"]
 var device := "kb"          # kb / pad / touch
 var stick := Vector2.ZERO   # from touch overlay or test
 var look := Vector2.ZERO    # accumulated radians, consumed by camera
@@ -11,8 +11,8 @@ var _just := {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
-	var keys := {"jump": [KEY_SPACE], "attack": [KEY_J], "dodge": [KEY_SHIFT, KEY_K], "hook": [KEY_E, KEY_L], "interact": [KEY_F], "lock": [KEY_Q], "pause": [KEY_ESCAPE, KEY_P]}
-	var btn := {"jump": [JOY_BUTTON_A], "attack": [JOY_BUTTON_X], "dodge": [JOY_BUTTON_B], "hook": [JOY_BUTTON_RIGHT_SHOULDER], "interact": [JOY_BUTTON_Y], "lock": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], "pause": [JOY_BUTTON_START]}
+	var keys := {"jump": [KEY_SPACE], "attack": [KEY_J], "dodge": [KEY_SHIFT, KEY_K], "hook": [KEY_E, KEY_L], "interact": [KEY_F], "lock": [KEY_Q], "pause": [KEY_ESCAPE, KEY_P], "tonic": [KEY_R]}
+	var btn := {"jump": [JOY_BUTTON_A], "attack": [JOY_BUTTON_X], "dodge": [JOY_BUTTON_B], "hook": [JOY_BUTTON_RIGHT_SHOULDER], "interact": [JOY_BUTTON_Y], "lock": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], "pause": [JOY_BUTTON_START], "tonic": [JOY_BUTTON_DPAD_UP]}
 	for a in ACTIONS:
 		InputMap.add_action(a)
 		for k in keys[a]:

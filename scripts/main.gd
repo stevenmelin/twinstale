@@ -7,26 +7,33 @@ var hero: Hero
 var cam := Cam.new()
 var hud := Hud.new()
 var dead_t := -1.0
+var phone := false
+var slow := 0.0
+var warm := 14
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args(); testing = testing or args.size() > 0
 	get_tree().paused = false; Engine.time_scale = 1.; G.playing = false
-	var web := OS.has_feature("web"); var phone := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile")
+	var is_phone := OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile")
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color("9fd3d6"); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("a7b4ea"); e.ambient_light_energy = .74; e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = Color("a9d9d6"); e.fog_depth_begin = 55; e.fog_depth_end = 330; e.fog_depth_curve = .8; e.fog_density = .80; e.fog_sky_affect = 0
 	var we := WorldEnvironment.new(); we.environment = e; add_child(we)
-	var sun := DirectionalLight3D.new(); sun.light_color = Color("fff0cf"); sun.light_energy = .37; sun.look_at_from_position(Vector3(55, 62, 35), Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if phone else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 34 if phone else 60; sun.shadow_bias = .06; sun.shadow_normal_bias = 1.6; add_child(sun)
-	if phone: get_viewport().scaling_3d_scale = .62; get_viewport().msaa_3d = Viewport.MSAA_2X
-	level = Level.new(); level.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(level)
-	hero = Hero.new(); hero.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(hero); level.hero = hero; _place(level.spot_pos(), PI)
+	var sun := DirectionalLight3D.new(); sun.light_color = Color("fff0cf"); sun.light_energy = .37; sun.look_at_from_position(Vector3(55, 62, 35), Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if is_phone else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 26 if is_phone else 60; sun.shadow_bias = .06; sun.shadow_normal_bias = 1.6; add_child(sun)
+	self.phone = is_phone
+	if is_phone: get_viewport().scaling_3d_scale = .75; get_viewport().msaa_3d = Viewport.MSAA_2X; RenderingServer.directional_shadow_atlas_set_size(1024, true)
+	if next == "" and not testing: G.load_save()
+	level = Level.new(); level.process_mode = Node.PROCESS_MODE_PAUSABLE; hero = Hero.new(); add_child(level)
+	hero.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(hero); level.hero = hero; _place(level.spot_pos(), PI)
 	cam.hero = hero; add_child(cam); cam.current = true; cam.snap()
 	var cl := CanvasLayer.new(); add_child(cl); hud.main = self; cl.add_child(hud); hud.chosen.connect(_menu)
 	level.area.connect(hud.show_area); level.say.connect(hud.show_line); level.finished.connect(_end); level.boss_started.connect(func(b): hud.boss = b); hero.died.connect(func(_s): dead_t = 0.)
-	hero.frozen = true
+	hero.frozen = true; Fx.prime()
+	if is_phone: level.lighten()
 	if next == "": _title()
 	else: _begin(next)
 	next = ""
 	for a in args:
+		if a == "--count": var q: Node = load("res://tests/count.gd").new(); q.main = self; add_child(q); break
 		if a == "--bot" or a.begins_with("--shot"): var b: Node = load("res://tests/bot.gd").new(); b.main = self; add_child(b); break
 
 func _place(p: Vector3, yaw: float) -> void: hero.global_position = p; hero.safe = p; hero.yaw = yaw; hero.reset_physics_interpolation()
@@ -36,6 +43,7 @@ func _title() -> void:
 	var it := [["Continue", "continue"]] if G.has_save() else []
 	it.append_array([["New game" if it.size() else "Play", "new"], ["Fight Trixsey", "boss"]]); hud.set_menu("title", it)
 func _begin(how: String) -> void:
+	hud.cover = 0.
 	G.playing = true; cam.cine = {}; hero.frozen = false; hero.hp = G.me().max; Fx.wind(); hud.set_menu("play", [])
 	if how == "boss":
 		G.me().up["hookcord"] = true; _place(Vector3(0, 2.2, -63.4), PI); cam.yaw = 0; cam.snap()
@@ -44,9 +52,13 @@ func _begin(how: String) -> void:
 func _reload(how: String) -> void: next = how; get_tree().paused = false; get_tree().reload_current_scene.call_deferred()
 func _menu(w: String) -> void:
 	match w:
-		"continue": G.reset(); G.load_save(); _reload("play")
-		"new": G.reset(); G.save(); _reload("play")
-		"boss": G.reset(); G.playing = true; _reload("boss")
+		"continue": _begin("play")
+		"new":
+			if G.has_save(): G.reset(); G.save(); _reload("play")
+			else: _begin("play")
+		"boss":
+			if hud.mode == "title" and not G.flag("boss"): _begin("boss")
+			else: G.reset(); G.playing = true; _reload("boss")
 		"resume": _pause(false)
 		"title": G.reset(); _reload("")
 		"look": Pad.sens = {1.0: 1.4, 1.4: .7, .7: 1.0}[Pad.sens]; _pause(true)
@@ -62,6 +74,28 @@ func _end() -> void: Fx.music("camp"); Input.mouse_mode = Input.MOUSE_MODE_VISIB
 func _notification(w: int) -> void:
 	if w in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and G.playing and not testing and is_inside_tree() and hud.mode == "play": _pause(true)
 
+# First moments happen behind a curtain: everything that will ever be drawn is drawn once here, so nothing
+# has to be prepared in the middle of play.
+var _props := []
+func _process(d: float) -> void:
+	if warm > 0:
+		warm -= 1; hud.cover = 1.; var c := cam.global_position - cam.global_basis.z * 5.
+		if warm == 13:
+			for k in ["glint", "glint5", "heart", "tonic"]: var m := Loot.mesh(k); add_child(m); m.global_position = c; _props.append(m)
+			for k in ["chipper", "urnback"]: var f := Foe.new(); f.kind = k; f.process_mode = Node.PROCESS_MODE_DISABLED; add_child(f); f.global_position = c; _props.append(f)
+			for k in 2: var s := Shot.new(); s.kind = "shard"; s.process_mode = Node.PROCESS_MODE_DISABLED; add_child(s); s.global_position = c; _props.append(s)
+			var r := Rig.make("trixsey"); add_child(r); r.global_position = c; _props.append(r); level.events._show(1.); level.events.pud.global_position = c; level.events.fire_.global_position = c; level.events.bits.global_position = c; level.events.beast.visible = true; level.events.beast.global_position = c
+		Fx.burst(c, Color.WHITE, 6, 1., warm % 2 == 0); hero.whip.swing(c, 0., .4, 2., 1., false)
+		if warm == 0:
+			for p in _props:
+				if p is Rig: p.get_parent().remove_child(p); Rig.spare["trixsey"].append(p)
+				else: p.queue_free()
+			_props = []; level.events._show(0.); level.events.beast.visible = false; hero.whip.hide_rope()
+		return
+	if hud.cover > 0.: hud.cover = maxf(0., hud.cover - d * 2.5)
+	if phone and G.playing:   # keep the frame rate up by easing 3D sharpness, in small rare steps
+		slow = lerpf(slow, 1. if d > .0205 else 0., .02); var v := get_viewport()
+		if slow > .45 and v.scaling_3d_scale > .5: v.scaling_3d_scale -= .09; slow = 0.
 func _physics_process(d: float) -> void:
 	if Pad.hit("pause"):
 		if hud.mode == "play": _pause(true)
@@ -69,7 +103,7 @@ func _physics_process(d: float) -> void:
 	if dead_t >= 0:
 		dead_t += d; hud.fade = smoothstep(1.3, 2.1, dead_t)
 		if dead_t > 2.3:
-			dead_t = -1.; var arena := level.boss != null and level.here == "terrace"; hero.rig.set_stone(0.); hero.hp = G.me().max; hero.inv = 1.; hero.velocity = Vector3.ZERO; hero.go("move"); G.changed.emit()
+			dead_t = -1.; level.events.stop(); var arena := level.boss != null and level.here == "terrace"; hero.rig.set_stone(0.); hero.hp = G.me().max; hero.inv = 1.; hero.velocity = Vector3.ZERO; hero.go("move"); G.changed.emit()
 			if arena: _place(Vector3(0, 2.2, -63.4), PI); cam.yaw = 0; _reset_boss()
 			else: _place(level.spot_pos(), PI); cam.yaw = 0; level.respawn_foes()
 			cam.snap(); level.here = ""

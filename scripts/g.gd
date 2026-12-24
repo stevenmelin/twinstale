@@ -20,10 +20,11 @@ func _adopt_old_save() -> void:
 			if f == null: push_error("Could not bring the old save across: " + error_string(FileAccess.get_open_error())); return
 			f.store_string(FileAccess.get_file_as_string(old)); return
 func reset() -> void:
-	twins = {"roxine": {"max": 4, "up": {}}, "maxine": {"max": 4, "up": {}}}
+	twins = {"roxine": {"max": 4, "up": {}, "glints": 0, "tonics": 0}, "maxine": {"max": 4, "up": {}, "glints": 0, "tonics": 0}}
 	world = {}
 	spot = "camp"
 func me() -> Dictionary: return twins[twin]
+func earn(n: int) -> void: me().glints += n; changed.emit()
 func has(up: String) -> bool: return me().up.get(up, false)
 func give(up: String) -> void: me().up[up] = true; save(); changed.emit()
 func flag(f: String) -> bool: return world.get(f, false)
@@ -43,5 +44,7 @@ func load_save() -> bool:
 	if not (d is Dictionary and d.has("twins") and d.has("world")):
 		push_error("Save file is damaged; starting a new game"); return false
 	twins = d.twins; world = d.world; spot = d.spot; twin = d.twin
-	for t in twins: twins[t].max = int(twins[t].max)
+	for t in twins:
+		twins[t].max = int(twins[t].max)
+		for k in ["glints", "tonics"]: twins[t][k] = int(twins[t].get(k, 0))
 	return true
