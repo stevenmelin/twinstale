@@ -35,6 +35,7 @@ for k in ('glint','glint5','heart','tonic'): ck(f'"{k}":' in S['scripts/loot.gd'
 for k in set(re.findall(r'\["(crate|barrel|pot|gold)"',lv)): ck(f'"{k}"' in S['scripts/breakable.gd'],f'breakable has a model: {k}')
 ck('add_to_group("swing")' in lv and 'get_nodes_in_group("swing")' in hero,'swing branches are wired to the whip'); ck('.mow(' in hero and 'func mow' in lv,'whip cuts grass')
 ck('is_instance_valid(e): continue' in S['tests/bot.gd'],'test player rechecks enemies after waiting')
+ck('NOTIFICATION_PREDELETE' not in A.split('# tests')[0],'no model is handed over from a destructor (crashed on Windows)'); ck('func _exit_tree' in S['scripts/g.gd'],'kept models are freed before the engine shuts down')
 for u in ('rift_pull','hero_at'): ck(u+'={' in open('project.godot').read(),f'shared shader value declared: {u}')
 for f in glob.glob('**/*.bat',recursive=True):
     b=open(f,'rb').read(); ck(b.count(b'\n')==b.count(b'\r\n') and b.count(b'\n')>0,f'CRLF line endings: {f}')

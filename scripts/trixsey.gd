@@ -29,13 +29,11 @@ func _ready() -> void:
 	var s := CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = .36; c.height = 1.6; s.shape = c; s.position.y = .8; add_child(s)
 	rig = Rig.make("trixsey"); add_child(rig); whip.trail = Color("ffd6ee"); add_child(whip)
 func go(s: String, d := 1.) -> void: st = s; t = 0.; dur = d; hits = false
-func _notification(w: int) -> void:
-	if w == NOTIFICATION_PREDELETE and is_instance_valid(rig):   # hand the model back for reuse
-		if rig.get_parent() == self: remove_child(rig)
-		rig.set_flash(0.); rig.j.hat.visible = true
-		if not Rig.spare.has("trixsey"): Rig.spare["trixsey"] = []
-		if Rig.spare["trixsey"].size() < 4: Rig.spare["trixsey"].append(rig)
-		else: rig.free()
+# Hand the finished model back for reuse, then go. Always called in normal play, never from a destructor.
+func retire() -> void:
+	if is_instance_valid(rig) and rig.get_parent() == self and Rig.spare.get("trixsey", []).size() < 4:
+		remove_child(rig); rig.set_flash(0.); rig.j.hat.visible = true; Rig.spare["trixsey"].append(rig); rig = null
+	set_physics_process(false); queue_free()
 func start() -> void: go("taunt", 1.5); Fx.play("taunt"); says.emit(lines[3])
 func hero() -> Hero: return get_tree().get_first_node_in_group("hero")
 
@@ -60,7 +58,7 @@ func _pop(quiet := false) -> void:
 	if st == "gone": return
 	st = "gone"; remove_from_group("foe"); Fx.play("poof"); Fx.burst(global_position + Vector3.UP * .8, Color("e6d6ff"), 14, 3.5, false, 2.)
 	if not quiet and is_instance_valid(boss): boss.says.emit("Nope! Not me!")
-	queue_free()
+	retire()
 
 func _next() -> void:
 	turn += 1; guard = 0; var h := hero()
@@ -126,7 +124,7 @@ func _physics_process(d: float) -> void:
 				go("stroll", 1.5)
 		"bow":
 			a = "taunt"
-			if t > dur: Fx.play("poof"); Fx.burst(global_position + Vector3.UP * .8, Color("e6d6ff"), 24, 5, false, 2.6); beaten.emit(); st = "gone"; queue_free(); return
+			if t > dur: Fx.play("poof"); Fx.burst(global_position + Vector3.UP * .8, Color("e6d6ff"), 24, 5, false, 2.6); beaten.emit(); st = "gone"; retire(); return
 	velocity.x = hv.x; velocity.z = hv.z; move_and_slide()
 	var c := (global_position - home) * Vector3(1, 0, 1)
 	if c.length() > 11.5: global_position -= c.normalized() * (c.length() - 11.5)

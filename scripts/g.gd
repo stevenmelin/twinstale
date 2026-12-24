@@ -19,6 +19,21 @@ func _adopt_old_save() -> void:
 			var f := FileAccess.open(SAVE, FileAccess.WRITE)
 			if f == null: push_error("Could not bring the old save across: " + error_string(FileAccess.get_open_error())); return
 			f.store_string(FileAccess.get_file_as_string(old)); return
+# On quitting, free every model kept for reuse while the engine is still running.
+func _exit_tree() -> void:
+	for k in Rig.spare:
+		for r in Rig.spare[k]:
+			if is_instance_valid(r): r.free()
+	Rig.spare = {}
+	for k in Foe._proto:
+		for m in Foe._proto[k][0]: m.free()
+		for q in Foe._proto[k][1]: q[1].free()
+	Foe._proto = {}
+	for d in [Loot._m, Breakable._m]:
+		for k in d: d[k].free()
+		d.clear()
+	if is_instance_valid(Shot._shard_m): Shot._shard_m.free()
+	Shot._shard_m = null; Level._fl = null; Geo._cel = {}
 func reset() -> void:
 	twins = {"roxine": {"max": 4, "up": {}, "glints": 0, "tonics": 0}, "maxine": {"max": 4, "up": {}, "glints": 0, "tonics": 0}}
 	world = {}

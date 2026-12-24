@@ -110,4 +110,4 @@ func _physics_process(d: float) -> void:
 			if arena: Fx.music("trixsey")
 	elif hud.fade > 0: hud.fade = maxf(0, hud.fade - d * 1.6)
 func _reset_boss() -> void:
-	var o := level.boss; o._clear(); o.queue_free(); o.remove_from_group("foe"); hud.boss = null; var b := Trixsey.new(); level.add_child(b); b.global_position = Vector3(0, 2.1, -82); b.home = Vector3(0, 2.1, -78); b.says.connect(func(l): level.say.emit("Trixsey: " + l)); b.beaten.connect(level._boss_down); level.boss = b; b.reset_physics_interpolation()
+	var o := level.boss; o._clear(); o.retire(); o.remove_from_group("foe"); hud.boss = null; var b := Trixsey.new(); level.add_child(b); b.global_position = Vector3(0, 2.1, -82); b.home = Vector3(0, 2.1, -78); b.says.connect(func(l): level.say.emit("Trixsey: " + l)); b.beaten.connect(level._boss_down); level.boss = b; b.reset_physics_interpolation()

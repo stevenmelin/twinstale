@@ -65,9 +65,9 @@ jobs:
           $p = Start-Process build\installer\TwinsTale-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/DIR=$d" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
           foreach ($f in "TwinsTale.exe","README.txt") { if (-not (Test-Path "$d\$f")) { throw "$f was not installed" } }
-          $p = Start-Process "$d\TwinsTale.exe" -ArgumentList "--headless","--quit-after","600","--log-file","$d\run.log" -PassThru
+          $p = Start-Process "$d\TwinsTale.exe" -ArgumentList "--headless","--quit-after","600","--verbose","--log-file","$d\run.log" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "game did not finish its test run" }
-          Get-Content "$d\run.log"
+          Get-Content "$d\run.log" -Tail 60
           if ($p.ExitCode -ne 0) { throw "game exit code $($p.ExitCode)" }
           if (Select-String -Path "$d\run.log" -Pattern "SCRIPT ERROR","Failed to load" -Quiet) { throw "the game reported errors" }
       - name: Post release
